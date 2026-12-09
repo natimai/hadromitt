@@ -42,7 +42,8 @@ export function Hero() {
               src={BACKGROUND_IMAGES[currentBackground]}
               alt="מסעדת הדרומית — בשרים על האש בבאר שבע"
               className="w-full h-full object-cover"
-              fetchPriority={currentBackground === 0 ? 'high' : undefined}
+              // React 18 only forwards the lowercase attribute; the types only know camelCase
+              {...(currentBackground === 0 ? { fetchpriority: 'high' } : {})}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/50 to-ink/30" />
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(26,0,0,0.45)_100%)]" />
