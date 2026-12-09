@@ -275,7 +275,8 @@ export function OutdoorEvents() {
           src="/gallery/BarAharon-3565-2 Large.jpeg"
           alt="משתה בשרים וחרבות שיפודים על האש באירוע של הדרומית"
           className="absolute inset-0 w-full h-full object-cover opacity-60 scale-105"
-          fetchPriority="high"
+          // React 18 only forwards the lowercase attribute; the types only know camelCase
+          {...{ fetchpriority: 'high' }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/75 to-ink/40" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(26,0,0,0.6)_100%)]" />

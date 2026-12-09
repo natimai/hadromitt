@@ -435,7 +435,8 @@ export function OutdoorEventsLanding() {
               src="/gallery/BarAharon-3565-2 Large.jpeg"
               alt=""
               className="w-full h-full object-cover opacity-50"
-              fetchPriority="high"
+              // React 18 only forwards the lowercase attribute; the types only know camelCase
+              {...{ fetchpriority: 'high' }}
             />
           </motion.div>
           <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-ink/30 lg:bg-gradient-to-l lg:from-ink lg:via-ink/80 lg:to-ink/30" />
