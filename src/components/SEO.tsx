@@ -10,8 +10,8 @@ interface SEOProps {
 }
 
 export function SEO({ title, description, keywords, canonicalUrl, image }: SEOProps) {
-    const siteUrl = 'https://hadromit.co.il'; // Assuming this is the domain, can be configuring env var
-    const fullImageUrl = image ? (image.startsWith('http') ? image : `${siteUrl}${image}`) : `${siteUrl}/og-image.jpg`;
+    const siteUrl = 'https://www.hadromit.co.il';
+    const fullImageUrl = image ? (image.startsWith('http') ? image : `${siteUrl}${image}`) : `${siteUrl}/og-meat.jpg`;
     const fullUrl = canonicalUrl ? (canonicalUrl.startsWith('http') ? canonicalUrl : `${siteUrl}${canonicalUrl}`) : siteUrl;
 
     return (
@@ -27,6 +27,10 @@ export function SEO({ title, description, keywords, canonicalUrl, image }: SEOPr
             <meta property="og:type" content="website" />
             <meta property="og:url" content={fullUrl} />
             <meta property="og:image" content={fullImageUrl} />
+            <meta property="og:image:secure_url" content={fullImageUrl} />
+            <meta property="og:image:type" content="image/jpeg" />
+            <meta property="og:image:width" content="1200" />
+            <meta property="og:image:height" content="630" />
 
             {/* Twitter */}
             <meta name="twitter:card" content="summary_large_image" />
