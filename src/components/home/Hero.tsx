@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
 import { ArrowUpLeft } from 'lucide-react';
 import {
   TABIT_RESERVATION_URL,
@@ -93,50 +93,49 @@ const DOOR_PANELS: DoorPanel[] = [
 ];
 
 export function Hero() {
-  const [activeId, setActiveId] = useState<string>('grill');
-  const panelRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const scrollTimerRef = useRef<number | null>(null);
+  const [activeId, setActiveId] = useState<string>(DOOR_PANELS[0].id);
+  const runwayRef = useRef<HTMLElement | null>(null);
+  const lastScrollIdxRef = useRef<number>(0);
 
-  useEffect(() => {
-    return () => {
-      if (scrollTimerRef.current !== null) {
-        window.clearTimeout(scrollTimerRef.current);
-      }
-    };
-  }, []);
+  const { scrollYProgress } = useScroll({
+    target: runwayRef,
+    offset: ['start start', 'end end'],
+  });
 
-  const centerPanelOnMobile = (panelId: string) => {
+  // On mobile (<1024px), open doors sequentially as the user scrolls through the sticky runway
+  useMotionValueEvent(scrollYProgress, 'change', (progress) => {
     if (typeof window === 'undefined' || !window.matchMedia('(max-width: 1023px)').matches) {
       return;
     }
-
-    if (scrollTimerRef.current !== null) {
-      window.clearTimeout(scrollTimerRef.current);
+    const idx = Math.min(
+      DOOR_PANELS.length - 1,
+      Math.max(0, Math.floor(progress * DOOR_PANELS.length))
+    );
+    if (idx !== lastScrollIdxRef.current) {
+      lastScrollIdxRef.current = idx;
+      setActiveId(DOOR_PANELS[idx].id);
     }
+  });
 
-    // Wait briefly so the expanding/collapsing flex heights settle before computing center
-    scrollTimerRef.current = window.setTimeout(() => {
-      const el = panelRefs.current[panelId];
-      if (!el) return;
-
-      const navbarHeight = 80;
-      const rect = el.getBoundingClientRect();
-      const visibleHeight = window.innerHeight - navbarHeight;
-      const desiredTop = navbarHeight + Math.max(0, (visibleHeight - rect.height) / 2);
-      const targetY = Math.max(0, window.scrollY + rect.top - desiredTop);
-
-      window.scrollTo({
-        top: targetY,
-        behavior: 'smooth',
-      });
-    }, 220);
-  };
-
-  const handleDoorSelect = (panelId: string, shouldCenterOnMobile: boolean) => {
+  const handleDoorClick = (panelId: string, index: number) => {
     setActiveId(panelId);
-    if (shouldCenterOnMobile) {
-      centerPanelOnMobile(panelId);
+    lastScrollIdxRef.current = index;
+
+    // On mobile, sync scroll position to the tapped door so it stays centered in the sticky stage
+    if (typeof window === 'undefined' || !window.matchMedia('(max-width: 1023px)').matches) {
+      return;
     }
+    const runway = runwayRef.current;
+    if (!runway) return;
+    const maxScroll = runway.offsetHeight - window.innerHeight;
+    if (maxScroll <= 0) return;
+
+    const runwayTop = runway.getBoundingClientRect().top + window.scrollY;
+    const targetProgress = (index + 0.15) / DOOR_PANELS.length;
+    window.scrollTo({
+      top: runwayTop + targetProgress * maxScroll,
+      behavior: 'smooth',
+    });
   };
 
   const handleCtaClick = (panel: DoorPanel) => {
@@ -149,36 +148,34 @@ export function Hero() {
 
   return (
     <header
+      ref={runwayRef}
       dir="rtl"
-      className="relative pt-20 bg-[#19110E] text-[#FBF7F1]"
+      className="relative h-[250dvh] lg:h-[100dvh] lg:min-h-[680px] bg-[#19110E] text-[#FBF7F1]"
       aria-label="הדרומית — חוויית האירוח"
     >
-      <div className="min-h-[calc(100dvh-5rem)] lg:h-[calc(100dvh-5rem)] lg:min-h-[620px] flex flex-col lg:flex-row overflow-hidden">
+      <div className="sticky top-0 h-[100dvh] lg:static lg:h-full pt-20 flex flex-col lg:flex-row overflow-hidden">
         {DOOR_PANELS.map((panel, index) => {
           const isActive = panel.id === activeId;
           return (
             <div
               key={panel.id}
-              ref={(el) => {
-                panelRefs.current[panel.id] = el;
-              }}
               role="button"
               tabIndex={0}
               aria-expanded={isActive}
               onPointerEnter={(e) => {
                 if (e.pointerType === 'mouse') {
-                  handleDoorSelect(panel.id, false);
+                  setActiveId(panel.id);
                 }
               }}
-              onClick={() => handleDoorSelect(panel.id, true)}
+              onClick={() => handleDoorClick(panel.id, index)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  handleDoorSelect(panel.id, true);
+                  handleDoorClick(panel.id, index);
                 }
               }}
               className={`relative cursor-pointer overflow-hidden border-b lg:border-b-0 lg:border-l last:border-0 border-[#DFC4A2]/18 transition-[flex] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${
-                isActive ? 'flex-[4] min-h-[380px] lg:min-h-0' : 'flex-[0.95] min-h-[82px] lg:min-h-0'
+                isActive ? 'flex-[4.5] lg:flex-[4]' : 'flex-[0.85] lg:flex-[0.95]'
               }`}
             >
               <img
@@ -208,26 +205,30 @@ export function Hero() {
                 }`}
               />
 
-              <div className="relative z-10 h-full p-6 sm:p-9 lg:p-11 flex flex-col justify-between">
+              <div className="relative z-10 h-full px-5 py-4 sm:p-9 lg:p-11 flex flex-col justify-between">
                 {/* Top indicator */}
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`text-sm font-bold transition-colors ${
-                      isActive ? 'text-white' : 'text-[#DFC4A2]/85'
+                    className={`text-xs sm:text-sm font-bold transition-colors ${
+                      isActive ? 'text-white' : 'text-[#DFC4A2]/90'
                     }`}
                   >
                     {panel.title}
                   </span>
-                  {isActive && (
+                  {isActive ? (
                     <span className="hidden sm:inline text-xs text-[#DFC4A2]">
                       {panel.eyebrow}
+                    </span>
+                  ) : (
+                    <span className="lg:hidden text-[11px] text-[#DFC4A2]/75">
+                      {panel.shortNote}
                     </span>
                   )}
                 </div>
 
                 {!isActive ? (
-                  <div className="flex lg:flex-col items-baseline lg:items-start justify-between gap-2 pt-2 lg:pt-0">
-                    <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
+                  <div className="hidden lg:flex flex-col items-start gap-1">
+                    <h2 className="font-display text-2xl font-bold text-white">
                       {panel.title}
                     </h2>
                     <span className="text-xs text-[#DFC4A2]/75">{panel.shortNote}</span>
@@ -235,22 +236,22 @@ export function Hero() {
                 ) : (
                   <motion.div
                     key={panel.id}
-                    initial={{ opacity: 0, y: 16 }}
+                    initial={{ opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                    className="max-w-xl mt-6 lg:mt-0 p-5 sm:p-7 rounded-2xl bg-[#140C09]/65 backdrop-blur-[4px] border border-[#DFC4A2]/15 shadow-[0_16px_48px_rgba(0,0,0,0.55)]"
+                    className="max-w-xl my-auto lg:my-0 p-4 sm:p-7 rounded-2xl bg-[#140C09]/68 backdrop-blur-[4px] border border-[#DFC4A2]/15 shadow-[0_16px_48px_rgba(0,0,0,0.55)]"
                   >
-                    <p className="sm:hidden text-xs text-[#DFC4A2] mb-2">{panel.eyebrow}</p>
-                    <h1 className="font-display text-3xl sm:text-5xl font-bold leading-[1.1] text-white mb-4 [text-shadow:0_2px_14px_rgba(0,0,0,0.6)]">
+                    <p className="sm:hidden text-[11px] text-[#DFC4A2] mb-1.5">{panel.eyebrow}</p>
+                    <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-bold leading-[1.12] text-white mb-2.5 sm:mb-4 [text-shadow:0_2px_14px_rgba(0,0,0,0.6)]">
                       {panel.headline}
                     </h1>
-                    <p className="text-sm sm:text-base lg:text-lg text-[#FBF7F1]/95 leading-relaxed mb-5 [text-shadow:0_1px_10px_rgba(0,0,0,0.5)]">
+                    <p className="text-xs sm:text-base lg:text-lg text-[#FBF7F1]/95 leading-relaxed mb-3.5 sm:mb-5 [text-shadow:0_1px_10px_rgba(0,0,0,0.5)]">
                       {panel.description}
                     </p>
-                    <p className="text-xs sm:text-sm text-[#DFC4A2] border-r-2 border-brand pr-3 mb-7">
+                    <p className="text-[11px] sm:text-sm text-[#DFC4A2] border-r-2 border-brand pr-3 mb-4 sm:mb-7">
                       {panel.meta}
                     </p>
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                       <a
                         href={panel.ctaHref}
                         target="_blank"
@@ -259,7 +260,7 @@ export function Hero() {
                           e.stopPropagation();
                           handleCtaClick(panel);
                         }}
-                        className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-brand hover:bg-brand-dark text-white font-bold text-sm sm:text-base transition-colors shadow-lg shadow-black/30"
+                        className="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3.5 rounded-lg bg-brand hover:bg-brand-dark text-white font-bold text-xs sm:text-base transition-colors shadow-lg shadow-black/30"
                       >
                         {panel.ctaLabel}
                         <ArrowUpLeft className="w-4 h-4" />
@@ -267,7 +268,7 @@ export function Hero() {
                       <Link
                         to={panel.secondaryTo}
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-black/25 border border-[#FBF7F1]/40 text-white text-sm sm:text-base font-medium hover:bg-white/15 transition-colors"
+                        className="inline-flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3.5 rounded-lg bg-black/25 border border-[#FBF7F1]/40 text-white text-xs sm:text-base font-medium hover:bg-white/15 transition-colors"
                       >
                         {panel.secondaryLabel}
                       </Link>

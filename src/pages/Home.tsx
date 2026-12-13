@@ -51,7 +51,7 @@ export function Home() {
   };
 
   return (
-    <div className="min-h-screen overflow-hidden bg-gradient-to-b from-ink to-black">
+    <div className="min-h-screen overflow-x-clip bg-gradient-to-b from-ink to-black">
       <SEO
         title="הדרומית - מסעדה בבאר שבע | מסעדת בשרים כשר חלק מומלצת | מסעדה מומלצת בבאר שבע"
         description="מסעדה בבאר שבע המובילה - הדרומית. מסעדת בשרים כשר חלק מומלצת המציעה חוויה קולינרית מיוחדת. תפריט עשיר של בשרים איכותיים, סטייקים מעולים, שיפודים על האש וסלטים טריים."
